@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.class
+
+# Virtual Environment
+.venv/
+
+# Pytest
+.pytest_cache/
+
+# VSCode
+.vscode/settings.json
+
+# Logs
+*.log
+
+# Build
+build/
+dist/
+
+# OCR / AI Models
+models/
+
+# Runtime data
+data/screenshots/
+data/cache/
+data/temp/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Environment
+.env
+.env.*

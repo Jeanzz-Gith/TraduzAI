@@ -1,0 +1,1428 @@
+Sigue as intrucoes que iremos fazer hoje, se trata de um app de tradução instantânea baseada no Lookupper - Screen Translator & Dictionary, disponível na Microsoft Store em python
+
+Agora que você falou o nome, entendi exatamente o alvo.
+
+O app é o **Lookupper - Screen Translator & Dictionary**, disponível na Microsoft Store. A ideia dele é muito elegante porque ele não tenta traduzir a tela inteira o tempo todo. Ele faz algo mais inteligente:
+
+```text
+Usuário ativa atalho
+↓
+Seleciona texto/região
+↓
+OCR
+↓
+Tradução
+↓
+Popup discreto
+```
+
+Por isso ele parece leve.
+
+---
+
+# O que eu mudaria no plano
+
+Se o objetivo é usar em jogos como:
+
+* Wuthering Waves
+* Genshin
+* Zenless Zone Zero
+* Honkai
+* Visual Novels
+* RPGs
+
+eu NÃO faria OCR contínuo inicialmente.
+
+Motivo:
+
+OCR contínuo significa:
+
+```text
+captura tela
+↓
+OCR
+↓
+captura tela
+↓
+OCR
+↓
+captura tela
+↓
+OCR
+```
+
+24h por dia.
+
+Mesmo usando RapidOCR.
+
+Mesmo usando GPU.
+
+Mesmo otimizado.
+
+Vai consumir recursos desnecessariamente.
+
+---
+
+# Minha proposta
+
+## Modo Manual
+
+Atalho:
+
+```text
+ALT + Clique
+```
+
+ou
+
+```text
+ALT + Q
+```
+
+Só nesse momento:
+
+```text
+Captura
+↓
+OCR
+↓
+Tradução
+↓
+Exibe
+```
+
+Consumo praticamente zero quando parado.
+
+---
+
+# Modo Semi-Automático
+
+Mais tarde:
+
+```text
+CTRL + ALT + T
+```
+
+Liga monitoramento.
+
+O usuário seleciona uma região.
+
+Exemplo:
+
+Caixa de diálogo do jogo.
+
+```text
+┌──────────────┐
+│ Texto jogo   │
+└──────────────┘
+```
+
+O programa monitora SOMENTE aquela área.
+
+---
+
+Isso é MUITO mais leve.
+
+Porque ao invés de ler:
+
+```text
+1920x1080
+```
+
+ele lê:
+
+```text
+600x200
+```
+
+por exemplo.
+
+---
+
+# Sobre tradução local
+
+Aqui é onde eu faria diferente do Lookupper.
+
+Ele depende de serviços externos.
+
+Nós podemos ter:
+
+```text
+OCR
+↓
+Tradutor local
+↓
+Português
+```
+
+Sem internet.
+
+Sem API.
+
+Sem limite.
+
+---
+
+# Minha escolha atual
+
+OCR:
+
+```text
+RapidOCR
+```
+
+Tradução:
+
+```text
+MarianMT
+```
+
+da HuggingFace.
+
+---
+
+Exemplo:
+
+```text
+Hello my friend
+
+↓
+
+Olá meu amigo
+```
+
+Tudo local.
+
+---
+
+# Futuramente
+
+Podemos trocar por:
+
+```text
+NLLB
+```
+
+da Meta.
+
+Ele é absurdo.
+
+Traduz:
+
+```text
+Japonês
+Chinês
+Coreano
+Russo
+Inglês
+Espanhol
+...
+```
+
+para Português.
+
+---
+
+# Arquitetura que eu seguiria
+
+```text
+TraduzAi/
+
+main.py
+
+core/
+    capture.py
+    ocr.py
+    translate.py
+
+ui/
+    tray.py
+    popup.py
+    selector.py
+
+models/
+    marian/
+```
+
+---
+
+# Algo que o Lookupper NÃO faz muito bem
+
+Eu adicionaria um cache.
+
+Exemplo:
+
+O jogo mostra:
+
+```text
+Quest Accepted
+```
+
+50 vezes.
+
+Na primeira:
+
+```text
+OCR
+↓
+Tradução
+↓
+Salvar
+```
+
+Nas próximas:
+
+```text
+Quest Accepted
+↓
+Cache
+↓
+Missão Aceita
+```
+
+Instantâneo.
+
+---
+
+# O objetivo final que eu imagino
+
+```text
+Inicia Windows
+↓
+Ícone na bandeja
+↓
+Abre jogo
+↓
+ALT + Clique
+↓
+Seleciona texto
+↓
+OCR local
+↓
+Tradução local
+↓
+Popup discreto
+```
+
+Sem internet.
+Sem mensalidade.
+Sem API.
+Sem login.
+Sem Microsoft Store.
+
+E o melhor: como você está estudando Python e quer aprender reproduzindo os códigos depois, esse projeto é excelente porque mistura:
+
+* Python
+* PyQt6
+* OCR
+* Hotkeys globais
+* Captura de tela
+* IA local
+* Empacotamento para Windows
+
+Ou seja, é praticamente um projeto de portfólio de nível profissional.
+
+
+Perfeito. Vou tratar isso como se estivéssemos iniciando um projeto real chamado:
+
+# TraduzAi (nome provisório)
+
+Objetivo final:
+
+```text
+Jogo
+↓
+Atalho
+↓
+Captura de tela
+↓
+OCR Local
+↓
+Tradução Local
+↓
+Popup
+```
+
+Sem APIs.
+Sem internet.
+Sem mensalidade.
+100% local.
+
+---
+
+# Roadmap Geral
+
+## Sprint 1 — Fundação
+
+Objetivo:
+
+Criar uma aplicação Python que fique aberta e possua uma arquitetura limpa.
+
+### Entregas
+
+* Estrutura de pastas
+* Inicialização
+* Logs
+* Configurações
+
+### Dificuldade
+
+```text
+2/10
+```
+
+Motivo:
+
+É praticamente organização.
+
+---
+
+## Sprint 2 — Bandeja do Sistema
+
+Objetivo:
+
+Programa ficar invisível.
+
+### Entregas
+
+* Ícone na bandeja
+* Menu
+* Sair
+* Reiniciar OCR
+
+### Dificuldade
+
+```text
+4/10
+```
+
+Motivo:
+
+PyQt já resolve quase tudo.
+
+---
+
+## Sprint 3 — Captura de Tela
+
+Objetivo:
+
+Capturar regiões.
+
+### Entregas
+
+* Seleção por mouse
+* Screenshot
+
+### Dificuldade
+
+```text
+5/10
+```
+
+Motivo:
+
+Precisamos criar uma camada transparente.
+
+---
+
+## Sprint 4 — OCR Local
+
+Objetivo:
+
+Extrair texto.
+
+### Entregas
+
+* RapidOCR
+* Leitura de imagens
+
+### Dificuldade
+
+```text
+3/10
+```
+
+Motivo:
+
+Biblioteca pronta.
+
+---
+
+## Sprint 5 — Tradução Local
+
+Objetivo:
+
+Traduzir.
+
+### Entregas
+
+* MarianMT
+* Cache
+
+### Dificuldade
+
+```text
+6/10
+```
+
+Motivo:
+
+Modelos ocupam memória.
+
+---
+
+## Sprint 6 — Atalho Global
+
+Objetivo:
+
+Ativar de qualquer lugar.
+
+### Entregas
+
+```text
+ALT + Q
+```
+
+### Dificuldade
+
+```text
+4/10
+```
+
+Motivo:
+
+Existem bibliotecas prontas.
+
+---
+
+## Sprint 7 — Popup
+
+Objetivo:
+
+Mostrar tradução.
+
+### Entregas
+
+* Transparência
+* Fechamento automático
+
+### Dificuldade
+
+```text
+5/10
+```
+
+---
+
+## Sprint 8 — Overlay
+
+Objetivo:
+
+Ficar em cima do jogo.
+
+### Entregas
+
+* Always on top
+* Overlay transparente
+
+### Dificuldade
+
+```text
+8/10
+```
+
+Motivo:
+
+Jogos fullscreen podem ser chatos.
+
+---
+
+## Sprint 9 — Cache Inteligente
+
+Objetivo:
+
+Evitar retraduzir.
+
+### Entregas
+
+* SQLite
+
+### Dificuldade
+
+```text
+4/10
+```
+
+---
+
+## Sprint 10 — Região Monitorada
+
+Objetivo:
+
+Traduzir diálogos automaticamente.
+
+### Entregas
+
+```text
+Selecionar caixa
+↓
+Monitorar
+↓
+Detectar mudança
+↓
+Traduzir
+```
+
+### Dificuldade
+
+```text
+7/10
+```
+
+Motivo:
+
+Precisamos comparar imagens.
+
+---
+
+# O ponto mais difícil
+
+Hoje?
+
+```text
+Overlay em jogos
+```
+
+Nota:
+
+```text
+8/10
+```
+
+Todo o resto é relativamente tranquilo.
+
+---
+
+# Arquitetura V1
+
+```text
+TraduzAi/
+
+main.py
+
+core/
+    capture.py
+    ocr.py
+    translator.py
+
+ui/
+    tray.py
+    popup.py
+
+assets/
+```
+
+---
+
+# Primeira implementação (Vibe Coding)
+
+## main.py
+
+```python
+import sys
+from PyQt6.QtWidgets import QApplication
+
+def main():
+    app = QApplication(sys.argv)
+
+    print("TraduzAi iniciado")
+
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    main()
+```
+
+Dificuldade:
+
+```text
+1/10
+```
+
+---
+
+## capture.py
+
+```python
+import mss
+
+def capturar_tela():
+    with mss.mss() as sct:
+        monitor = sct.monitors[1]
+        imagem = sct.grab(monitor)
+        return imagem
+```
+
+Dificuldade:
+
+```text
+2/10
+```
+
+---
+
+## ocr.py
+
+```python
+from rapidocr_onnxruntime import RapidOCR
+
+engine = RapidOCR()
+
+def ler_texto(caminho):
+    resultado, _ = engine(caminho)
+
+    if not resultado:
+        return ""
+
+    textos = [item[1] for item in resultado]
+
+    return "\n".join(textos)
+```
+
+Dificuldade:
+
+```text
+3/10
+```
+
+---
+
+## translator.py
+
+```python
+from transformers import MarianMTModel
+from transformers import MarianTokenizer
+
+MODEL_NAME = "Helsinki-NLP/opus-mt-en-pt"
+
+tokenizer = MarianTokenizer.from_pretrained(MODEL_NAME)
+model = MarianMTModel.from_pretrained(MODEL_NAME)
+
+def traduzir(texto):
+
+    inputs = tokenizer(
+        [texto],
+        return_tensors="pt",
+        padding=True
+    )
+
+    translated = model.generate(**inputs)
+
+    return tokenizer.decode(
+        translated[0],
+        skip_special_tokens=True
+    )
+```
+
+Dificuldade:
+
+```text
+6/10
+```
+
+Porque envolve IA local.
+
+---
+
+# Minha estimativa real
+
+Após algumas iterações, teremos:
+
+### Versão 0.1
+
+```text
+ALT + Q
+↓
+Seleciona região
+↓
+OCR
+↓
+Traduz
+↓
+Popup
+```
+
+Tempo de desenvolvimento:
+
+```text
+1 a 2 dias
+```
+
+---
+
+### Versão 0.5
+
+```text
+Cache
++
+Bandeja
++
+Popup bonito
+```
+
+Tempo:
+
+```text
+3 a 5 dias
+```
+
+---
+
+### Versão 1.0
+
+```text
+Lookupper Clone
+```
+
+Tempo:
+
+```text
+1 a 2 semanas
+```
+
+---
+
+### Versão 2.0
+
+```text
+Melhor que o Lookupper
+```
+
+Com:
+
+* IA local
+* Cache
+* Overlay
+* Tradução automática
+
+Tempo:
+
+```text
+2 a 4 semanas
+```
+
+Se eu estivesse codando isso junto com você no Cursor, eu começaria pela Sprint 3 (captura de região da tela) antes mesmo do OCR. Se a seleção da área funcionar perfeitamente, todo o resto se encaixa em cima dela. É a peça central do projeto.
+
+
+instrução importante o reste e contextualização pra você
+Boa ideia. Se a intenção é fazer **vibe coding no Cursor** e deixar o agente trabalhar praticamente sozinho, eu não escreveria um prompt curto. Eu faria um `RULES.md` bem detalhado, definindo arquitetura, objetivos, restrições e prioridades.
+
+O objetivo é o Cursor pensar como um desenvolvedor do projeto, e não apenas gerar arquivos aleatórios.
+
+Segue uma primeira versão.
+
+# RULES.md
+
+## Projeto
+
+Nome provisório: TraduzAi
+
+Objetivo:
+
+Criar um aplicativo desktop para Windows que traduza textos exibidos na tela de jogos, aplicativos e navegadores utilizando OCR local e tradução local por IA.
+
+O projeto NÃO deve depender de APIs pagas, serviços online obrigatórios ou assinaturas.
+
+Toda funcionalidade principal deve funcionar offline.
+
+---
+
+# Visão do Produto
+
+Fluxo desejado:
+
+Usuário inicia o TraduzAi.
+
+↓
+
+TraduzAi fica minimizado na bandeja do sistema.
+
+↓
+
+Usuário pressiona um atalho global.
+
+↓
+
+Seleciona uma área da tela.
+
+↓
+
+OCR local extrai o texto.
+
+↓
+
+Tradutor local converte para Português.
+
+↓
+
+Um popup discreto exibe a tradução.
+
+O usuário deve conseguir utilizar o programa durante jogos sem precisar trocar constantemente de janela.
+
+---
+
+# Filosofia do Projeto
+
+Prioridades:
+
+1. Funcionar.
+2. Ser leve.
+3. Ser local/offline.
+4. Ser simples.
+5. Ter boa arquitetura.
+
+Não gastar tempo excessivo com design inicialmente.
+
+Primeiro fazer funcionar.
+
+Depois refatorar.
+
+---
+
+# Tecnologias Permitidas
+
+Linguagem:
+
+Python 3.12+
+
+Interface:
+
+PyQt6
+
+OCR:
+
+RapidOCR
+
+Captura de Tela:
+
+mss
+
+Manipulação de Imagens:
+
+Pillow
+
+Atalhos Globais:
+
+keyboard
+ou
+pynput
+
+Tradução Local:
+
+Transformers
+MarianMT
+
+Persistência:
+
+SQLite
+
+Empacotamento Futuro:
+
+PyInstaller
+
+---
+
+# Tecnologias Proibidas
+
+Não utilizar:
+
+Electron
+Node.js
+React
+Vue
+Angular
+Serviços pagos
+APIs obrigatórias de terceiros
+
+Não criar dependências desnecessárias.
+
+---
+
+# Estrutura Obrigatória
+
+traduzai/
+
+main.py
+
+core/
+capture.py
+ocr.py
+translator.py
+cache.py
+hotkeys.py
+
+ui/
+tray.py
+popup.py
+selector.py
+
+data/
+
+models/
+
+assets/
+
+tests/
+
+---
+
+# Ordem de Implementação
+
+## Fase 1
+
+Objetivo:
+
+Criar a fundação do projeto.
+
+Implementar:
+
+* Estrutura de diretórios
+* Inicialização da aplicação
+* Sistema de logs
+* Configuração básica
+
+Não implementar recursos avançados nesta fase.
+
+---
+
+## Fase 2
+
+Objetivo:
+
+Criar captura de tela.
+
+Implementar:
+
+* Seleção de região
+* Screenshot da área escolhida
+
+Critério de sucesso:
+
+Usuário consegue selecionar uma região e salvá-la como imagem.
+
+---
+
+## Fase 3
+
+Objetivo:
+
+Implementar OCR.
+
+Implementar:
+
+* RapidOCR
+* Extração de texto
+
+Critério de sucesso:
+
+Texto presente na imagem é retornado corretamente.
+
+---
+
+## Fase 4
+
+Objetivo:
+
+Implementar tradução local.
+
+Implementar:
+
+* MarianMT
+* Pipeline de tradução
+
+Critério de sucesso:
+
+Texto inglês retorna traduzido para português.
+
+---
+
+## Fase 5
+
+Objetivo:
+
+Criar popup.
+
+Implementar:
+
+* Janela discreta
+* Exibição da tradução
+
+Critério de sucesso:
+
+Texto traduzido aparece imediatamente após o OCR.
+
+---
+
+## Fase 6
+
+Objetivo:
+
+Criar bandeja do sistema.
+
+Implementar:
+
+* Ícone
+* Menu
+* Fechar
+* Reiniciar
+
+Critério de sucesso:
+
+Aplicação permanece executando em segundo plano.
+
+---
+
+## Fase 7
+
+Objetivo:
+
+Criar atalhos globais.
+
+Implementar inicialmente:
+
+ALT + Q
+
+Fluxo:
+
+ALT + Q
+
+↓
+
+Selecionar região
+
+↓
+
+OCR
+
+↓
+
+Traduzir
+
+↓
+
+Exibir popup
+
+---
+
+## Fase 8
+
+Objetivo:
+
+Cache local.
+
+Implementar:
+
+SQLite
+
+Armazenar:
+
+Texto Original
+Texto Traduzido
+
+Evitar retraduções.
+
+---
+
+## Fase 9
+
+Objetivo:
+
+Overlay.
+
+Implementar:
+
+Always On Top
+
+Janela transparente
+
+Baixa interferência visual
+
+Prioridade secundária.
+
+---
+
+## Fase 10
+
+Objetivo:
+
+Monitoramento opcional de região.
+
+Fluxo:
+
+Usuário seleciona uma caixa de diálogo.
+
+↓
+
+Programa monitora apenas aquela região.
+
+↓
+
+Detecta mudanças.
+
+↓
+
+Executa OCR novamente.
+
+↓
+
+Atualiza tradução.
+
+IMPORTANTE:
+
+Nunca monitorar a tela inteira continuamente.
+
+Monitorar somente regiões explicitamente selecionadas.
+
+---
+
+# Requisitos de Performance
+
+A aplicação deve permanecer praticamente ociosa quando não estiver em uso.
+
+Não executar OCR continuamente sem necessidade.
+
+Não executar tradução continuamente sem necessidade.
+
+Evitar loops agressivos.
+
+Priorizar eventos.
+
+---
+
+# Requisitos de Código
+
+Sempre:
+
+* Usar tipagem quando possível.
+* Criar funções pequenas.
+* Evitar arquivos gigantes.
+* Separar UI de lógica.
+* Escrever código legível.
+
+Evitar:
+
+* Funções acima de 100 linhas.
+* Dependências desnecessárias.
+* Código duplicado.
+
+---
+
+# Tratamento de Erros
+
+Todo módulo deve:
+
+* Capturar exceções críticas.
+* Registrar logs.
+* Exibir mensagens amigáveis.
+
+A aplicação não deve encerrar inesperadamente.
+
+---
+
+# Objetivo Final
+
+Criar uma alternativa gratuita inspirada no Lookupper Screen Translator.
+
+Recursos desejados:
+
+* OCR local
+* Tradução local
+* Sem internet
+* Sem mensalidade
+* Atalho global
+* Popup discreto
+* Overlay opcional
+* Cache local
+* Compatibilidade com jogos
+
+O foco principal é produtividade e tradução rápida dentro de jogos e aplicativos.
+
+Esse `RULES.md` já é suficiente para fazer o Cursor começar a gerar a base do projeto. O próximo passo que costuma melhorar MUITO os resultados é criar também um `ARCHITECTURE.md` e um `TASKS.md`, porque os agentes do Cursor seguem melhor instruções quando têm um documento de regras, um de arquitetura e um backlog de tarefas. Isso reduz bastante a chance dele sair criando arquivos aleatórios ou misturando UI com OCR e tradução.
+
+Kkkkkkkkk agora você está falando a minha língua.
+
+Se o projeto vai se chamar **TraduzAi**, eu já colocaria isso como requisito oficial do produto, porque um tema cyberpunk/cibernético combina perfeitamente com um tradutor para jogos.
+
+Eu adicionaria uma seção no `RULES.md` chamada:
+
+# Identidade Visual
+
+## Tema Obrigatório
+
+O TraduzAi deve possuir identidade visual inspirada em:
+
+* Cyberpunk
+* HUD futurista
+* Interfaces holográficas
+* Sistemas operacionais futuristas
+* Jogos sci-fi
+
+Referências visuais:
+
+* Cyberpunk 2077
+* Wuthering Waves
+* Ghost in the Shell
+* Deus Ex
+* Blade Runner 2049
+* Tron Legacy
+
+---
+
+# Filosofia Visual
+
+A interface deve transmitir:
+
+* Tecnologia avançada
+* Inteligência artificial
+* Leveza
+* Precisão
+* Futurismo
+
+Evitar aparência corporativa genérica.
+
+Evitar visual semelhante a aplicativos bancários ou sistemas administrativos.
+
+---
+
+# Paleta Inicial
+
+Primária:
+
+Ciano Neon
+#00E5FF
+
+Secundária:
+
+Azul Elétrico
+#0F7FFF
+
+Destaque:
+
+Roxo Neon
+#A855F7
+
+Fundos:
+
+#0B0F14
+
+#111827
+
+#161B22
+
+Texto:
+
+#E5E7EB
+
+---
+
+# Componentes Visuais
+
+Botões:
+
+* Cantos levemente retos
+* Brilho suave
+* Feedback visual ao passar o mouse
+
+Popup de Tradução:
+
+* Transparência leve
+* Borda luminosa discreta
+* Animação suave de entrada
+
+Bandeja:
+
+* Ícone futurista
+* Fácil identificação
+
+---
+
+# Overlay Futuro
+
+O overlay deve parecer uma HUD de tradução.
+
+Exemplo conceitual:
+
+[EN]
+Mission Accepted
+
+↓
+
+[PT]
+Missão Aceita
+
+Com aparência semelhante a sistemas de análise em tempo real de ficção científica.
+
+---
+
+# Sons
+
+Inicialmente desativados.
+
+No futuro:
+
+* Som de ativação opcional
+* Som de tradução concluída opcional
+
+Sempre configuráveis.
+
+---
+
+# Modo Gamer
+
+Objetivo:
+
+Não atrapalhar o jogo.
+
+Regras:
+
+* Popup pequeno
+* Fechamento automático
+* Baixa opacidade opcional
+* Sempre acima do jogo quando necessário
+
+---
+
+# Objetivo Estético Final
+
+O usuário deve sentir que está utilizando uma ferramenta de tradução criada para um operador de sistemas futurista dentro de um universo cyberpunk.
+
+E tem uma vantagem enorme nisso: o visual cyber não precisa ser feito depois.
+
+Se já começarmos com **PyQt6 + QSS (o CSS do PyQt)** desde a primeira janela, o projeto nasce com identidade visual própria.
+
+Inclusive, eu já consigo imaginar a primeira tela:
+
+```text
+╔══════════════════════════════╗
+║        TRADUZ AI            ║
+║      Neural Translator      ║
+╠══════════════════════════════╣
+║ OCR: ONLINE                 ║
+║ Translator: READY           ║
+║ Cache: ACTIVE               ║
+╠══════════════════════════════╣
+║ [ Iniciar Tradução ]        ║
+╚══════════════════════════════╝
+```
+
+com fundo escuro, linhas em neon ciano e pequenos efeitos de brilho.
+
+A melhor parte é que isso não aumenta quase nada a dificuldade técnica. Eu daria:
+
+* OCR: 3/10
+* Tradução local: 6/10
+* Bandeja: 4/10
+* Overlay: 8/10
+* Tema Cyberpunk: 2/10
+
+Ou seja, a cereja do bolo é justamente a parte mais fácil de adicionar. 😆
