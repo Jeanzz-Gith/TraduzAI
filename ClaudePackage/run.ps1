@@ -1,0 +1,1 @@
+python -m traduzai.main
