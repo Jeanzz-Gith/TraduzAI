@@ -4,9 +4,10 @@ import logging
 import subprocess
 from pathlib import Path
 
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from traduzai.config import BASE_DIR, DATA_DIR, LOG_FILE
+from traduzai.config import ASSETS_DIR, BASE_DIR, DATA_DIR, LOG_FILE
 from traduzai.core.capture import ScreenCapture
 from traduzai.core.ocr import OcrEngine, persist_ocr_result
 from traduzai.core.translator import TranslatorEngine
@@ -54,9 +55,22 @@ class SystemTrayApp:
 
         self.tray = QSystemTrayIcon()
         self._create_menu()
-        self.tray.setIcon(self.app.style().standardIcon(self.app.style().StandardPixmap.SP_FileIcon))
+        self.tray.setIcon(self._load_tray_icon())
         self.tray.show()
         logger.info("[INIT] Bandeja iniciada com sucesso")
+
+    def _load_tray_icon(self) -> QIcon:
+        """Carrega o ícone oficial do projeto; usa o ícone genérico do
+        Windows como fallback se o arquivo não existir (nunca quebra o
+        app por causa de um asset ausente)."""
+        icon_path = ASSETS_DIR / "icons" / "tray_icon.png"
+        if icon_path.exists():
+            return QIcon(str(icon_path))
+
+        logger.warning(
+            "[INIT] Ícone da bandeja não encontrado em %s - usando ícone genérico", icon_path
+        )
+        return self.app.style().standardIcon(self.app.style().StandardPixmap.SP_FileIcon)
 
     def _create_menu(self) -> None:
         """Cria o menu de contexto da bandeja."""

@@ -40,9 +40,19 @@ def discover_ui_assets() -> UIAssets:
     files = [path for path in reference_root.rglob("*") if path.is_file()]
 
     def find(name_part: str) -> Path | None:
+        """Find the reference image for a character.
+
+        Usa `startswith` no nome do arquivo (não `in`) porque os nomes
+        de arquivo são frases descritivas que citam as DUAS personagens
+        (ex: o arquivo da Lucy se chama "Lucy que vai aparecer junto da
+        rebecca..."). Uma busca por substring simples ("rebecca" in
+        nome) batia no arquivo errado. Ambos os arquivos começam pelo
+        nome da própria personagem, então startswith resolve a
+        ambiguidade sem precisar renomear nada.
+        """
         lowered = name_part.lower()
         for path in files:
-            if lowered in path.name.lower() and path.suffix.lower() in {".jpg", ".jpeg", ".png"}:
+            if path.stem.lower().startswith(lowered) and path.suffix.lower() in {".jpg", ".jpeg", ".png"}:
                 return path
         return None
 
@@ -178,7 +188,6 @@ class StatusPanel(HudFrame):
 
 class NavigationPanel(HudFrame):
     start_translation = pyqtSignal()
-    select_region = pyqtSignal()
     open_ocr_diagnostic = pyqtSignal()
     open_history = pyqtSignal()
     open_settings = pyqtSignal()
@@ -189,7 +198,6 @@ class NavigationPanel(HudFrame):
         self.buttons: dict[str, QPushButton] = {}
         button_specs = (
             ("START TRANSLATION", self.start_translation),
-            ("SELECT REGION", self.select_region),
             ("OCR DIAGNOSTIC", self.open_ocr_diagnostic),
             ("HISTORY", self.open_history),
             ("SETTINGS", self.open_settings),
@@ -350,7 +358,6 @@ class TraduzAIMainWindow(QMainWindow):
     def _wire_home_actions(self) -> None:
         nav = self.home.navigation_panel
         nav.start_translation.connect(self._start_translation)
-        nav.select_region.connect(self._select_region)
         nav.open_ocr_diagnostic.connect(self._open_ocr_diagnostic)
         nav.open_history.connect(self._open_history)
         nav.open_settings.connect(self._open_settings)
@@ -364,13 +371,21 @@ class TraduzAIMainWindow(QMainWindow):
         return True
 
     def _start_translation(self) -> None:
-        self.home.status_panel.set_status("OVERLAY", "ARMED")
-        self._select_region()
+        """Esconde a MainWindow e abre o seletor de região.
 
-    def _select_region(self) -> None:
+        Antes existiam dois botões ("Start Translation" e "Select
+        Region") fazendo exatamente a mesma coisa, e a janela ficava
+        por cima da tela que o usuário queria traduzir. Agora só existe
+        um botão, e a janela sai do caminho antes de abrir o seletor —
+        ela não reaparece sozinha depois (fica disponível pelo ícone da
+        bandeja) para não voltar a atrapalhar a captura seguinte.
+        """
+        self.home.status_panel.set_status("OVERLAY", "ARMED")
         self.home.status_panel.set_status("OCR", "SELECTING")
+        self.hide()
         if not self._call_tray("_on_test_region_selector"):
             self.home.status_panel.set_status("OCR", "TRAY OFFLINE")
+            self.show()  # nada foi disparado - não deixa o usuário com a janela sumida à toa
 
     def _open_ocr_diagnostic(self) -> None:
         self.home.status_panel.set_status("OCR", "DIAGNOSTIC")
