@@ -61,7 +61,7 @@ def main() -> int:
     main_window.show()
 
     logger.info("=" * 60)
-    logger.info("Inicialização completa - aguardando ações do usuário")
+    logger.info("Inicialização completa BB - Bora Traduzir!")
     logger.info("=" * 60)
 
     # Loop principal do Qt
@@ -69,7 +69,7 @@ def main() -> int:
 
     # Remove a hotkey ao sair (boa prática)
     hotkey_manager.unregister()
-    logger.info("[HOTKEY] Hotkey removida ao encerrar")
+    logger.info("[HOTKEY] Hotkey removida ao encerrar Mandou beijinhos")
 
     return exit_code
 

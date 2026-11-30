@@ -1,3 +1,7 @@
-@echo off
-python -m traduzai.main
+@@echo off
+
+cd /d "%~dp0"
+
+".venv\Scripts\python.exe" -m traduzai.main
+
 pause
