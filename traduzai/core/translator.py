@@ -11,11 +11,11 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-try:  # pragma: no cover - optional dependency
-    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-except ImportError:  # pragma: no cover - optional dependency
-    AutoModelForSeq2SeqLM = None  # type: ignore[assignment]
-    AutoTokenizer = None  # type: ignore[assignment]
+# Keep module import light; Transformers is loaded by the background worker when
+# it prepares the translator, after the main window is already visible.
+AutoModelForSeq2SeqLM = None
+AutoTokenizer = None
+_TRANSFORMERS_IMPORT_ATTEMPTED = False
 
 
 class TranslatorEngine:
@@ -67,10 +67,31 @@ class TranslatorEngine:
         logger.info("[TRANSLATOR] Tradução concluída")
         return translated
 
+    @staticmethod
+    def _load_transformers_dependencies() -> None:
+        """Import the optional backend once; callers can run this off the UI thread."""
+        global AutoModelForSeq2SeqLM, AutoTokenizer, _TRANSFORMERS_IMPORT_ATTEMPTED
+        if _TRANSFORMERS_IMPORT_ATTEMPTED or (
+            AutoTokenizer is not None and AutoModelForSeq2SeqLM is not None
+        ):
+            return
+
+        _TRANSFORMERS_IMPORT_ATTEMPTED = True
+        try:  # pragma: no cover - optional dependency
+            from transformers import AutoModelForSeq2SeqLM as model_class
+            from transformers import AutoTokenizer as tokenizer_class
+            if AutoModelForSeq2SeqLM is None:
+                AutoModelForSeq2SeqLM = model_class
+            if AutoTokenizer is None:
+                AutoTokenizer = tokenizer_class
+        except Exception as exc:  # pragma: no cover - optional dependency
+            logger.warning("[TRANSLATOR] Falha ao importar transformers: %s", exc)
+
     def _load_optional_model(self) -> None:
         if self._model_loaded:
             return
 
+        self._load_transformers_dependencies()
         if AutoTokenizer is None or AutoModelForSeq2SeqLM is None:
             logger.warning("[TRANSLATOR] Dependências de transformers indisponíveis; usando fallback local")
             self._model_loaded = True

@@ -3,12 +3,11 @@ from __future__ import annotations
 import logging
 import sys
 
+from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
 from traduzai.config import APP_NAME, HOTKEY, LOG_FILE, ensure_dirs
-from traduzai.core.hotkeys import HotkeyManager
 from traduzai.ui.main_window import TraduzAIMainWindow
-from traduzai.ui.tray import SystemTrayApp
 
 
 def configure_logging() -> logging.Logger:
@@ -37,40 +36,44 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setQuitOnLastWindowClosed(False)
 
-    # Janela principal
+    # Mostra a UI antes de carregar bibliotecas OCR/tradução ou registrar serviços.
     main_window = TraduzAIMainWindow()
-
-    # Bandeja do sistema (ícone na bandeja + menu)
-    tray = SystemTrayApp(app, main_window)
-    main_window.bind_tray(tray)
-
-    # --- CORREÇÃO DA HOTKEY GLOBAL ALT+Q ---
-    # Cria o gerenciador de hotkey e registra ALT+Q
-    hotkey_manager = HotkeyManager(
-        HOTKEY,
-        tray._on_test_region_selector  # callback que abre o seletor de região
-    )
-
-    if hotkey_manager.register():
-        logger.info(f"[HOTKEY] Registrado: {HOTKEY}")
-    else:
-        logger.warning(f"[HOTKEY] Falhou: {HOTKEY}")
-    # --- FIM DA CORREÇÃO ---
-
-    # Exibe a janela principal
+    main_window.home.status_panel.set_status("BACKEND", "STARTING")
     main_window.show()
 
-    logger.info("=" * 60)
-    logger.info("Inicialização completa - aguardando ações do usuário")
-    logger.info("=" * 60)
+    tray = None
+    hotkey_manager = None
 
-    # Loop principal do Qt
+    def initialize_services() -> None:
+        nonlocal tray, hotkey_manager
+        try:
+            # Estes módulos carregam somente depois que a primeira janela já foi pintada.
+            from traduzai.core.hotkeys import HotkeyManager
+            from traduzai.ui.tray import SystemTrayApp
+
+            logger.info("[STARTUP] Inicializando serviços em segundo plano")
+            tray = SystemTrayApp(app, main_window)
+            main_window.bind_tray(tray)
+            hotkey_manager = HotkeyManager(HOTKEY, tray.request_region_selector)
+            if hotkey_manager.register():
+                logger.info("[HOTKEY] Registrado: %s", HOTKEY)
+            else:
+                logger.warning("[HOTKEY] Falhou: %s", HOTKEY)
+            logger.info("[STARTUP] Serviços iniciados; motores carregando no worker")
+        except Exception:
+            logger.exception("Falha ao iniciar serviços do TraduzAI")
+            main_window.home.status_panel.set_status("BACKEND", "STARTUP ERROR")
+
+    # A pequena pausa permite ao Windows apresentar a primeira pintura da janela.
+    QTimer.singleShot(100, initialize_services)
+
+    logger.info("[STARTUP] Interface exibida; aguardando inicialização dos serviços")
     exit_code = app.exec()
 
-    # Remove a hotkey ao sair (boa prática)
-    hotkey_manager.unregister()
-    logger.info("[HOTKEY] Hotkey removida ao encerrar")
-
+    if hotkey_manager is not None:
+        hotkey_manager.unregister()
+    if tray is not None:
+        tray.shutdown()
     return exit_code
 
 

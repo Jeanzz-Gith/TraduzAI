@@ -13,36 +13,50 @@ from traduzai.core.types import OCRResult
 
 logger = logging.getLogger(__name__)
 
-# Try different import paths for RapidOCR
+# Import RapidOCR only when an engine is constructed. Importing this module
+# for history persistence or diagnostics must stay cheap for UI startup.
 RapidOCRClass = None
 OCR_AVAILABLE = False
 OCR_ERROR = None
+_OCR_IMPORT_ATTEMPTED = False
 
-try:
-    from rapidocr import RapidOCR as RapidOCRClass
-    OCR_AVAILABLE = True
-    logger.info("[OCR] RapidOCR imported successfully (rapidocr)")
-except ImportError as e1:
-    logger.debug(f"Failed to import from 'rapidocr': {e1}")
+
+def _load_rapidocr() -> None:
+    global RapidOCRClass, OCR_AVAILABLE, OCR_ERROR, _OCR_IMPORT_ATTEMPTED
+    if _OCR_IMPORT_ATTEMPTED:
+        return
+    _OCR_IMPORT_ATTEMPTED = True
 
     try:
-        from rapidocr_onnxruntime import RapidOCR as RapidOCRClass
+        from rapidocr import RapidOCR as rapid_ocr_class
+        RapidOCRClass = rapid_ocr_class
+        OCR_AVAILABLE = True
+        logger.info("[OCR] RapidOCR imported successfully (rapidocr)")
+        return
+    except Exception as first_error:
+        logger.debug("Failed to import from 'rapidocr': %s", first_error)
+
+    try:
+        from rapidocr_onnxruntime import RapidOCR as rapid_ocr_class
+        RapidOCRClass = rapid_ocr_class
         OCR_AVAILABLE = True
         logger.info("[OCR] RapidOCR imported successfully (rapidocr_onnxruntime)")
-    except ImportError as e2:
-        logger.debug(f"Failed to import from 'rapidocr_onnxruntime': {e2}")
+        return
+    except Exception as second_error:
+        logger.debug("Failed to import from 'rapidocr_onnxruntime': %s", second_error)
 
-        try:
-            from rapidocr.ch import RapidOCR as RapidOCRClass
-            OCR_AVAILABLE = True
-            logger.info("[OCR] RapidOCR imported successfully (rapidocr.ch)")
-        except ImportError as e3:
-            logger.debug(f"Failed to import from 'rapidocr.ch': {e3}")
-            OCR_ERROR = (
-                "Could not import RapidOCR. Tried: rapidocr, rapidocr_onnxruntime, rapidocr.ch. "
-                "Install with: pip install rapidocr-onnxruntime"
-            )
-            logger.error(f"[OCR] {OCR_ERROR}")
+    try:
+        from rapidocr.ch import RapidOCR as rapid_ocr_class
+        RapidOCRClass = rapid_ocr_class
+        OCR_AVAILABLE = True
+        logger.info("[OCR] RapidOCR imported successfully (rapidocr.ch)")
+    except Exception as third_error:
+        logger.debug("Failed to import from 'rapidocr.ch': %s", third_error)
+        OCR_ERROR = (
+            "Could not import RapidOCR. Tried: rapidocr, rapidocr_onnxruntime, rapidocr.ch. "
+            "Install with: pip install rapidocr-onnxruntime"
+        )
+        logger.error("[OCR] %s", OCR_ERROR)
 
 
 def _is_numeric(value: object) -> bool:
@@ -197,6 +211,7 @@ class OcrEngine:
             use_gpu: Whether to attempt GPU acceleration (experimental).
         """
         logger.info("[OCR] Initializing OCR engine...")
+        _load_rapidocr()
 
         self.use_gpu = use_gpu
         self.engine: Optional[object] = None
